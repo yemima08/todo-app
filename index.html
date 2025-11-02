@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo-Verse</title>
+    <!-- Memuat Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat font "Orbitron" untuk tampilan kosmik -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Tambahan untuk efek aneh */
+        body {
+            /* Latar belakang bintang-bintang yang halus */
+            background-color: #0c0a18;
+            background-image: radial-gradient(white 0.5px, transparent 0.5px),
+                              radial-gradient(white 0.5px, transparent 0.5px);
+            background-size: 30px 30px, 15px 15px;
+            background-position: 0 0, 7.5px 7.5px;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden; /* Mencegah scroll */
+        }
+
+        /* Animasi untuk planet */
+        @keyframes pulse-planet {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 15px 2px rgba(0, 255, 255, 0.4);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 25px 5px rgba(0, 255, 255, 0.7);
+            }
+        }
+        
+        /* Animasi untuk matahari */
+        @keyframes pulse-sun {
+            0%, 100% {
+                box-shadow: 0 0 40px 10px rgba(250, 204, 21, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 60px 20px rgba(250, 204, 21, 0.7);
+            }
+        }
+
+        .task-planet {
+            animation: pulse-planet 3s infinite ease-in-out;
+            transition: all 0.5s ease-in-out;
+        }
+
+        #sun {
+            animation: pulse-sun 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center text-cyan-100 p-4">
+
+    <h1 class="text-5xl font-bold text-center text-yellow-300 drop-shadow-[0_0_10px_rgba(250,204,21,0.7)]">
+        Todo-Verse
+    </h1>
+    <p class="text-lg text-cyan-300 mb-8">Tugas Anda Mengorbit di Sini</p>
+
+    <!-- 
+      "Alam Semesta" tempat semua tugas akan mengorbit.
+      Ukurannya diatur ke w-[800px] h-[800px] tetapi akan diskalakan oleh viewport.
+    -->
+    <div id="universe" class="relative w-[90vw] h-[90vw] max-w-[800px] max-h-[800px] flex items-center justify-center">
+
+        <!-- Jalur orbit visual (hanya hiasan) -->
+        <div class="absolute inset-0 border-2 border-dashed border-gray-600 rounded-full opacity-30"></div>
+        <div class="absolute inset-1/4 border border-dashed border-gray-700 rounded-full opacity-20"></div>
+
+        <!-- 
+          "Matahari" - Pusat Kontrol Input
+          Ini adalah tempat kita menambahkan tugas baru.
+        -->
+        <div id="sun" class="absolute z-10 w-48 h-48 bg-yellow-400 rounded-full flex flex-col items-center justify-center p-4 shadow-lg">
+            <input 
+                id="task-input" 
+                type="text" 
+                placeholder="Tugas baru..." 
+                class="w-full bg-transparent text-center text-yellow-900 placeholder:text-yellow-700 font-bold border-b-2 border-yellow-700 focus:outline-none focus:border-orange-500"
+            >
+            <button 
+                id="add-task-btn" 
+                class="mt-4 bg-orange-500 hover:bg-orange-600 text-white font-bold w-12 h-12 rounded-full text-3xl shadow-md transition-transform duration-200 ease-out hover:scale-110"
+            >
+                +
+            </button>
+        </div>
+
+        <!-- Kontainer untuk "planet" (tugas) akan ditambahkan di sini oleh JS -->
+
+    </div>
+
+    <script>
+        // Mendapatkan elemen DOM
+        const universe = document.getElementById('universe');
+        const input = document.getElementById('task-input');
+        const addBtn = document.getElementById('add-task-btn');
+
+        // Ini adalah "state" kita, daftar semua tugas
+        let tasks = [];
+
+        // Menambahkan event listener
+        addBtn.addEventListener('click', addTask);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        function addTask() {
+            const text = input.value.trim();
+            if (text === '') return; // Jangan tambahkan tugas kosong
+
+            tasks.push({ text: text, completed: false });
+            input.value = ''; // Kosongkan input
+            
+            renderTasks(); // Gambar ulang alam semesta
+        }
+
+        function deleteTask(index) {
+            // Hapus 1 elemen pada 'index'
+            tasks.splice(index, 1);
+            renderTasks(); // Gambar ulang
+        }
+
+        function toggleComplete(index) {
+            // Balikkan status 'completed'
+            tasks[index].completed = !tasks[index].completed;
+            renderTasks(); // Gambar ulang
+        }
+
+        function renderTasks() {
+            // 1. Hapus semua planet lama
+            document.querySelectorAll('.task-planet').forEach(planet => planet.remove());
+
+            // 2. Tentukan radius orbit
+            // Kita gunakan persentase dari ukuran 'universe' agar responsif
+            const orbitRadius = universe.clientWidth / 2 - 60; // 60 adalah setengah ukuran planet
+            const numTasks = tasks.length;
+
+            // 3. Buat ulang setiap planet
+            tasks.forEach((task, index) => {
+                // Hitung sudut untuk setiap planet
+                const angle = (index / numTasks) * 2 * Math.PI - (Math.PI / 2); // -PI/2 untuk memulai dari atas
+
+                // Hitung posisi x dan y di lingkaran
+                const x = orbitRadius * Math.cos(angle);
+                const y = orbitRadius * Math.sin(angle);
+
+                // Buat elemen planet baru
+                const planet = document.createElement('div');
+                planet.className = `task-planet absolute top-1/2 left-1/2 w-28 h-28 p-2 
+                                    rounded-full flex flex-col items-center justify-center 
+                                    text-center backdrop-blur-sm bg-white/10 border border-cyan-400 
+                                    shadow-lg cursor-pointer select-none`;
+                
+                // Terapkan posisi dengan transform.
+                // translate(-50%, -50%) memusatkan planet itu sendiri
+                // translate(x, y) memindahkannya ke posisi orbitnya
+                planet.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+
+                // Terapkan gaya jika sudah selesai
+                if (task.completed) {
+                    planet.classList.add('opacity-40', 'border-gray-600', 'line-through', 'shadow-none');
+                    planet.style.animation = 'none'; // Matikan animasi jika selesai
+                }
+
+                // Buat konten di dalam planet
+                planet.innerHTML = `
+                    <span class="task-text text-xs font-medium break-words">${task.text}</span>
+                    <button class="delete-btn absolute top-1 right-1 w-5 h-5 
+                                   bg-red-500/70 hover:bg-red-500 rounded-full 
+                                   text-xs font-bold z-20">
+                        X
+                    </button>
+                `;
+
+                // Tambahkan event listener ke tombol hapus
+                planet.querySelector('.delete-btn').addEventListener('click', (e) => {
+                    e.stopPropagation(); // Hentikan event agar tidak memicu toggleComplete
+                    deleteTask(index);
+                });
+
+                // Tambahkan event listener ke planet untuk menandai selesai
+                planet.addEventListener('click', () => {
+                    toggleComplete(index);
+                });
+
+                // Tambahkan planet ke alam semesta
+                universe.appendChild(planet);
+            });
+        }
+        
+        // Panggil renderTasks() saat memuat untuk pertama kali (jika ada data)
+        renderTasks();
+
+        // Bonus: Buat ulang orbit saat ukuran window berubah
+        window.addEventListener('resize', renderTasks);
+    </script>
+</body>
+</html>
